@@ -1,7 +1,8 @@
 const cloudinary = require("../config/cloudinary");
 const Submission = require("../models/Submission");
 const Product = require("../models/Product");
-const { analyzeSkin } = require("../services/expertSystem");
+const calculateSkinScore = require("../services/skinScoringService");
+const calculateHairScore = require("../services/hairScoringService");
 const { predictImage } = require("../services/mlService");
 
 exports.submitQuestionnaire = async (req, res) => {
@@ -11,23 +12,36 @@ exports.submitQuestionnaire = async (req, res) => {
     if (!type || !answers)
       return res.status(400).json({ message: "Missing fields" });
 
-    const predictedCondition = analyzeSkin(answers);
+    let result;
+
+    if (type === "skin") {
+      result = calculateSkinScore(answers);
+    } else if (type === "hair") {
+      result = calculateHairScore(answers);
+    } else {
+      return res.status(400).json({ message: "Invalid type" });
+    }
+
+    // Use main classification as product filter
+    const conditionTag = type === "skin" ? result.skinType : result.hairType;
 
     const recommendedProducts = await Product.find({
       category: type,
-      conditionTags: predictedCondition,
+      conditionTags: conditionTag,
     });
 
-    await Submission.create({
+    const submission = await Submission.create({
       userId: req.user.id,
       type,
       answers,
-      predictedCondition,
+      predictedCondition: conditionTag,
       recommendedProducts: recommendedProducts.map((p) => p._id),
+      analysisDetails: result, // FULL structured scoring stored
     });
 
     res.json({
-      predictedCondition,
+      predictedCondition: conditionTag,
+      analysisDetails: result,
       recommendedProducts,
     });
   } catch (err) {
