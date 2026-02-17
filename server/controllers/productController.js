@@ -18,9 +18,16 @@ exports.createProduct = async (req, res) => {
   }
 };
 
+// GET /api/products?conditionTag=oily_skin&category=skin
 exports.getProducts = async (req, res) => {
   try {
-    const products = await Product.find();
+    const { conditionTag, category } = req.query;
+
+    const filter = {};
+    if (conditionTag) filter.conditionTags = conditionTag;
+    if (category) filter.category = category;
+
+    const products = await Product.find(filter);
     res.json(products);
   } catch (err) {
     res.status(500).json({ message: err.message });

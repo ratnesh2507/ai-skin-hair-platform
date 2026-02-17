@@ -5,6 +5,22 @@ const calculateSkinScore = require("../services/skinScoringService");
 const calculateHairScore = require("../services/hairScoringService");
 const { predictImage } = require("../services/mlService");
 
+// Maps scoring output → product conditionTags in DB
+const skinTagMap = {
+  oily: "oily_skin",
+  dry: "dry_skin",
+  normal: "normal_skin",
+  combination: "oily_skin", // closest match
+  sensitive: "dry_skin", // closest match
+  acne: "acne",
+};
+
+const hairTagMap = {
+  oily: "oily_hair",
+  dry: "dry_hair",
+  normal: "normal_hair",
+};
+
 exports.submitQuestionnaire = async (req, res) => {
   try {
     const { type, answers } = req.body;
@@ -22,8 +38,16 @@ exports.submitQuestionnaire = async (req, res) => {
       return res.status(400).json({ message: "Invalid type" });
     }
 
-    // Use main classification as product filter
-    const conditionTag = type === "skin" ? result.skinType : result.hairType;
+    // Map the predicted type to the exact conditionTag used in products collection
+    const rawType = type === "skin" ? result.skinType : result.hairType;
+    const conditionTag =
+      type === "skin" ? skinTagMap[rawType] : hairTagMap[rawType];
+
+    if (!conditionTag) {
+      return res
+        .status(400)
+        .json({ message: `No product tag mapped for: ${rawType}` });
+    }
 
     const recommendedProducts = await Product.find({
       category: type,
@@ -36,7 +60,7 @@ exports.submitQuestionnaire = async (req, res) => {
       answers,
       predictedCondition: conditionTag,
       recommendedProducts: recommendedProducts.map((p) => p._id),
-      analysisDetails: result, // FULL structured scoring stored
+      analysisDetails: result,
     });
 
     res.json({
@@ -77,7 +101,7 @@ exports.submitImage = async (req, res) => {
       userId: req.user.id,
       type: type || "skin",
       predictedCondition: prediction.rawPrediction,
-      analysisDetails: prediction, // Store full ML response
+      analysisDetails: prediction,
       recommendedProducts: recommendedProducts.map((p) => p._id),
       imageUrl: result.secure_url,
     });
