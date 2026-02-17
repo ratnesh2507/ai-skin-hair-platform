@@ -41,7 +41,7 @@ CONFIG = {
     "fine_tune_epochs": 10,
     "initial_lr": 1e-3,
     "fine_tune_lr": 1e-5,
-    "fine_tune_at": -50  # Unfreeze last 30 layers
+    "fine_tune_at": -50  # Unfreeze last 50 layers
 }
 
 # ==========================================================
