@@ -66,7 +66,7 @@ exports.submitQuestionnaire = async (req, res) => {
     res.json({
       predictedCondition: conditionTag,
       analysisDetails: result,
-      recommendedProducts,
+      products: recommendedProducts,
     });
   } catch (err) {
     res.status(500).json({ message: err.message });

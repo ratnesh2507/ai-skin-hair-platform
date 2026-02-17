@@ -1,18 +1,18 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import MainLayout from "../layouts/MainLayout";
 import ConditionCard from "../components/ConditionCard";
 import ConfidenceBar from "../components/ConfidenceBar";
 import ProductGrid from "../components/ProductGrid";
 import FeedbackSelection from "../components/FeedbackSelection";
 import ImageAnalytics from "./ImageAnalysis";
+import { useAnalysisStore } from "../store/analysisStore";
 
 export default function Results() {
-  const location = useLocation();
+  const { mode, predictedCondition, confidence, products, analysisDetails } =
+    useAnalysisStore();
   const navigate = useNavigate();
 
-  const data = location.state;
-
-  if (!data) {
+  if (!predictedCondition) {
     return (
       <MainLayout>
         <div className="text-center py-20">
@@ -30,36 +30,28 @@ export default function Results() {
     );
   }
 
-  const {
-    predictedCondition,
-    confidence,
-    recommendedProducts,
-    analysisDetails,
-  } = data;
-
-  // Infer mode from analysisDetails shape — backend never sends "mode"
-  const isImageMode = !!analysisDetails?.rawPrediction;
-  const isSkinQuestionnaire = !!analysisDetails?.skinType;
-  const isHairQuestionnaire = !!analysisDetails?.hairType;
+  const isImageMode = mode === "image";
+  const isSkinQuestionnaire =
+    mode === "questionnaire" && !!(analysisDetails as any)?.skinType;
+  const isHairQuestionnaire =
+    mode === "questionnaire" && !!(analysisDetails as any)?.hairType;
 
   return (
     <MainLayout>
       <div className="max-w-3xl mx-auto py-10 space-y-8">
         {/* Condition */}
-        {predictedCondition && (
-          <ConditionCard
-            title={predictedCondition}
-            description="Based on your analysis, this appears to be your dominant condition."
-          />
-        )}
+        <ConditionCard
+          title={predictedCondition}
+          description="Based on your analysis, this appears to be your dominant condition."
+        />
 
         {/* Image mode — confidence + ML details */}
         {isImageMode && (
           <>
             {confidence != null && <ConfidenceBar confidence={confidence} />}
             <ImageAnalytics
-              rawPrediction={analysisDetails?.rawPrediction}
-              processingTimeMs={analysisDetails?.processingTimeMs}
+              rawPrediction={(analysisDetails as any)?.rawPrediction}
+              processingTimeMs={(analysisDetails as any)?.processingTimeMs}
             />
           </>
         )}
@@ -73,21 +65,25 @@ export default function Results() {
             <p>
               Skin Type:{" "}
               <span className="font-medium capitalize">
-                {analysisDetails.skinType}
+                {(analysisDetails as any).skinType}
               </span>
             </p>
             <p>
               Acne Level:{" "}
-              <span className="font-medium">{analysisDetails.acneLevel}</span>
+              <span className="font-medium">
+                {(analysisDetails as any).acneLevel}
+              </span>
             </p>
             <p>
               Sensitivity:{" "}
-              <span className="font-medium">{analysisDetails.sensitivity}</span>
+              <span className="font-medium">
+                {(analysisDetails as any).sensitivity}
+              </span>
             </p>
             <p>
               Pigmentation:{" "}
               <span className="font-medium">
-                {analysisDetails.pigmentation}
+                {(analysisDetails as any).pigmentation}
               </span>
             </p>
           </div>
@@ -102,26 +98,32 @@ export default function Results() {
             <p>
               Hair Type:{" "}
               <span className="font-medium capitalize">
-                {analysisDetails.hairType}
+                {(analysisDetails as any).hairType}
               </span>
             </p>
             <p>
               Hair Fall:{" "}
-              <span className="font-medium">{analysisDetails.hairFall}</span>
+              <span className="font-medium">
+                {(analysisDetails as any).hairFall}
+              </span>
             </p>
             <p>
               Damage:{" "}
-              <span className="font-medium">{analysisDetails.damage}</span>
+              <span className="font-medium">
+                {(analysisDetails as any).damage}
+              </span>
             </p>
             <p>
               Dandruff:{" "}
-              <span className="font-medium">{analysisDetails.dandruff}</span>
+              <span className="font-medium">
+                {(analysisDetails as any).dandruff}
+              </span>
             </p>
           </div>
         )}
 
         {/* Products */}
-        <ProductGrid products={recommendedProducts ?? []} />
+        <ProductGrid products={products ?? []} />
 
         {/* Feedback */}
         <FeedbackSelection />

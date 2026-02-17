@@ -6,6 +6,7 @@ import { hairQuestions } from "../data/hairQuestions";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import axios from "../api/axiosInstance";
+import { useAnalysisStore } from "../store/analysisStore";
 
 type Answers = {
   [key: string]: string;
@@ -33,10 +34,16 @@ export default function QuestionnaireHair() {
         type: "hair",
         answers,
       });
-
+      useAnalysisStore.getState().setAnalysis({
+        mode: "questionnaire",
+        predictedCondition: res.data.predictedCondition,
+        confidence: res.data.confidence,
+        products: res.data.products,
+        analysisDetails: res.data.analysisDetails,
+      });
       toast.success("Analysis Complete!");
 
-      navigate("/results", { state: res.data });
+      navigate("/results");
     } catch (error: any) {
       toast.error(error.response?.data?.message || "Something went wrong");
     }
