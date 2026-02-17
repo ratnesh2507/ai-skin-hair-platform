@@ -4,29 +4,44 @@ import { persist } from "zustand/middleware";
 export type AnalysisMode = "image" | "questionnaire";
 
 export interface Product {
-  id: string;
+  _id: string;
   name: string;
+  category: "skin" | "hair";
+  conditionTags: string[];
+  description: string;
   price: number;
-  image?: string;
+  imageUrl: string;
 }
 
-export interface AnalysisDetails {
-  rawPrediction?: string;
-  processingTimeMs?: number;
-  scores?: Record<string, number>;
+export interface SkinAnalysisDetails {
+  skinType: string;
+  acneLevel: "None" | "Mild" | "Moderate" | "Severe";
+  sensitivity: "Low" | "Moderate" | "High";
+  pigmentation: "Low" | "Medium" | "High";
+  rawScores: Record<string, number>;
 }
+
+export interface HairAnalysisDetails {
+  hairType: string;
+  hairFall: "Low" | "Moderate" | "Severe";
+  damage: "Low" | "Moderate" | "High";
+  dandruff: "None" | "Mild" | "Severe";
+  rawScores: Record<string, number>;
+}
+
+export type AnalysisDetails = SkinAnalysisDetails | HairAnalysisDetails;
 
 interface AnalysisState {
   mode: AnalysisMode | null;
   predictedCondition: string | null;
   confidence: number | null;
   products: Product[];
-  analysisDetails?: AnalysisDetails | null;
+  analysisDetails: AnalysisDetails | null;
 
   setAnalysis: (data: {
     mode: AnalysisMode;
     predictedCondition: string;
-    confidence: number;
+    confidence?: number;
     products: Product[];
     analysisDetails?: AnalysisDetails;
   }) => void;
@@ -47,9 +62,9 @@ export const useAnalysisStore = create<AnalysisState>()(
         set({
           mode: data.mode,
           predictedCondition: data.predictedCondition,
-          confidence: data.confidence,
+          confidence: data.confidence ?? null,
           products: data.products,
-          analysisDetails: data.analysisDetails || null,
+          analysisDetails: data.analysisDetails ?? null,
         }),
 
       clearAnalysis: () =>
