@@ -1,17 +1,36 @@
 const axios = require("axios");
 const FormData = require("form-data");
 
-const SKIN_CLASS_MAP = {
-  oily_skin: "oily",
-  dry_skin: "dry",
-  normal_skin: "normal",
+// Maps ML model output labels → DB conditionTags
+// These must match exactly what your Python model returns as predicted_condition
+const SKIN_CONDITION_TO_DB_TAG = {
+  oily_skin: "oily_skin",
+  dry_skin: "dry_skin",
+  normal_skin: "normal_skin",
   acne: "acne",
+  combination_skin: "oily_skin", // closest match
+  sensitive_skin: "dry_skin", // closest match
 };
 
-exports.predictImage = async (imageBuffer) => {
+const HAIR_CONDITION_TO_DB_TAG = {
+  oily_hair: "oily_hair",
+  dry_hair: "dry_hair",
+  normal_hair: "normal_hair",
+  damaged_hair: "dry_hair", // closest match
+};
+
+exports.predictImage = async (imageBuffer, type = "skin") => {
   if (!imageBuffer) {
     throw new Error("No image buffer provided");
   }
+
+  const endpoint =
+    type === "hair"
+      ? `${process.env.ML_SERVICE_URL}/predict/hair`
+      : `${process.env.ML_SERVICE_URL}/predict/skin`;
+
+  const conditionMap =
+    type === "hair" ? HAIR_CONDITION_TO_DB_TAG : SKIN_CONDITION_TO_DB_TAG;
 
   try {
     const formData = new FormData();
@@ -20,14 +39,10 @@ exports.predictImage = async (imageBuffer) => {
       contentType: "image/jpeg",
     });
 
-    const response = await axios.post(
-      `${process.env.ML_SERVICE_URL}/predict/skin`,
-      formData,
-      {
-        headers: formData.getHeaders(),
-        timeout: 10000,
-      },
-    );
+    const response = await axios.post(endpoint, formData, {
+      headers: formData.getHeaders(),
+      timeout: 15000,
+    });
 
     const data = response.data;
 
@@ -35,19 +50,30 @@ exports.predictImage = async (imageBuffer) => {
       throw new Error("Invalid ML response format");
     }
 
+    // Map the raw ML label directly to a DB conditionTag
     const mappedCondition =
-      SKIN_CLASS_MAP[data.predicted_condition] || data.predicted_condition;
+      conditionMap[data.predicted_condition] ?? data.predicted_condition;
 
     return {
       rawPrediction: data.predicted_condition,
-      mappedCondition,
+      mappedCondition, // ← ready to use in Product.find()
       confidence: data.confidence,
       allPredictions: data.all_predictions,
-      processingTime: data.processing_time_ms,
+      processingTimeMs: data.processing_time_ms,
       timestamp: data.timestamp,
     };
   } catch (error) {
+    if (error.code === "ECONNREFUSED") {
+      throw new Error(
+        "ML service is not reachable. Is the Python server running?",
+      );
+    }
+    if (error.response) {
+      throw new Error(
+        `ML service responded with ${error.response.status}: ${JSON.stringify(error.response.data)}`,
+      );
+    }
     console.error("ML Service Error:", error.message);
-    throw new Error("ML prediction failed");
+    throw new Error(`ML prediction failed: ${error.message}`);
   }
 };

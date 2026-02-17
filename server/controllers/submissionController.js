@@ -5,13 +5,13 @@ const calculateSkinScore = require("../services/skinScoringService");
 const calculateHairScore = require("../services/hairScoringService");
 const { predictImage } = require("../services/mlService");
 
-// Maps scoring output → product conditionTags in DB
+// ─── Questionnaire: scoring output → DB conditionTag ─────────────────────────
 const skinTagMap = {
   oily: "oily_skin",
   dry: "dry_skin",
   normal: "normal_skin",
-  combination: "oily_skin", // closest match
-  sensitive: "dry_skin", // closest match
+  combination: "oily_skin",
+  sensitive: "dry_skin",
   acne: "acne",
 };
 
@@ -21,6 +21,7 @@ const hairTagMap = {
   normal: "normal_hair",
 };
 
+// ─── Questionnaire submission ─────────────────────────────────────────────────
 exports.submitQuestionnaire = async (req, res) => {
   try {
     const { type, answers } = req.body;
@@ -29,7 +30,6 @@ exports.submitQuestionnaire = async (req, res) => {
       return res.status(400).json({ message: "Missing fields" });
 
     let result;
-
     if (type === "skin") {
       result = calculateSkinScore(answers);
     } else if (type === "hair") {
@@ -49,40 +49,60 @@ exports.submitQuestionnaire = async (req, res) => {
         .json({ message: `No product tag mapped for: ${rawType}` });
     }
 
-    const recommendedProducts = await Product.find({
+    const products = await Product.find({
       category: type,
       conditionTags: conditionTag,
     });
 
-    const submission = await Submission.create({
+    await Submission.create({
       userId: req.user.id,
       type,
       answers,
       predictedCondition: conditionTag,
-      recommendedProducts: recommendedProducts.map((p) => p._id),
+      recommendedProducts: products.map((p) => p._id),
       analysisDetails: result,
     });
 
     res.json({
       predictedCondition: conditionTag,
       analysisDetails: result,
-      products: recommendedProducts,
+      products,
     });
   } catch (err) {
+    console.error("submitQuestionnaire error:", err);
     res.status(500).json({ message: err.message });
   }
 };
 
+// ─── Image submission ─────────────────────────────────────────────────────────
 exports.submitImage = async (req, res) => {
+  console.log("--- submitImage hit ---");
+  console.log(
+    "req.file:",
+    req.file ? `${req.file.originalname} (${req.file.size} bytes)` : "MISSING",
+  );
+  console.log("req.body.type:", req.body.type);
+  console.log("ML_SERVICE_URL:", process.env.ML_SERVICE_URL);
   try {
     if (!req.file)
       return res.status(400).json({ message: "No image uploaded" });
 
-    const { type } = req.body;
+    const type = req.body.type || "skin";
 
-    const prediction = await predictImage(req.file.buffer);
+    // 1. Run ML prediction — pass type so mlService hits the right endpoint
+    const prediction = await predictImage(req.file.buffer, type);
 
-    const result = await new Promise((resolve, reject) => {
+    // 2. prediction.mappedCondition is already a valid DB conditionTag (e.g. "oily_skin")
+    const conditionTag = prediction.mappedCondition;
+
+    if (!conditionTag) {
+      return res.status(400).json({
+        message: `No DB tag could be mapped for prediction: ${prediction.rawPrediction}`,
+      });
+    }
+
+    // 3. Upload image to Cloudinary
+    const cloudinaryResult = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
         { folder: "ai-skin-hair" },
         (error, result) => {
@@ -93,26 +113,35 @@ exports.submitImage = async (req, res) => {
       stream.end(req.file.buffer);
     });
 
-    const recommendedProducts = await Product.find({
-      conditionTags: prediction.mappedCondition,
+    // 4. Fetch matching products using the mapped DB tag
+    const products = await Product.find({
+      category: type,
+      conditionTags: conditionTag,
     });
 
+    // 5. Save submission
     await Submission.create({
       userId: req.user.id,
-      type: type || "skin",
-      predictedCondition: prediction.rawPrediction,
+      type,
+      predictedCondition: conditionTag,
       analysisDetails: prediction,
-      recommendedProducts: recommendedProducts.map((p) => p._id),
-      imageUrl: result.secure_url,
+      recommendedProducts: products.map((p) => p._id),
+      imageUrl: cloudinaryResult.secure_url,
     });
 
     res.json({
-      predictedCondition: prediction.rawPrediction,
+      predictedCondition: conditionTag,
       confidence: prediction.confidence,
-      imageUrl: result.secure_url,
-      products: recommendedProducts,
+      imageUrl: cloudinaryResult.secure_url,
+      analysisDetails: {
+        rawPrediction: prediction.rawPrediction,
+        processingTimeMs: prediction.processingTimeMs,
+        allPredictions: prediction.allPredictions,
+      },
+      products,
     });
   } catch (err) {
+    console.error("submitImage error:", err);
     res.status(500).json({ message: err.message });
   }
 };
