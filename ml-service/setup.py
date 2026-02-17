@@ -1,7 +1,9 @@
 """
-Setup Script for AI Skin & Hair ML Service
+Setup Script for AI Skin & Hair ML Service (Split Models)
 
-This script sets up the project structure and prepares the environment.
+This script sets up the project structure for:
+1. Skin Classification Model
+2. Hair Classification Model
 
 Usage:
     python setup.py
@@ -12,220 +14,191 @@ from pathlib import Path
 import subprocess
 import sys
 
+
 def print_header(text):
     """Print formatted header"""
     print("\n" + "=" * 60)
     print(f"  {text}")
     print("=" * 60)
 
+
 def create_directories():
-    """Create necessary directories"""
-    print_header("Creating Directory Structure")
-    
+    print_header("Creating Directory Structure (Skin + Hair Models)")
+
     directories = [
-        "data/train/acne",
-        "data/train/dry_skin",
-        "data/train/oily_skin",
-        "data/train/dandruff",
-        "data/validation/acne",
-        "data/validation/dry_skin",
-        "data/validation/oily_skin",
-        "data/validation/dandruff",
-        "models",
+
+        # SKIN DATASET
+        "data/skin/train/acne",
+        "data/skin/train/dry_skin",
+        "data/skin/train/oily_skin",
+        "data/skin/train/normal_skin",
+
+        "data/skin/validation/acne",
+        "data/skin/validation/dry_skin",
+        "data/skin/validation/oily_skin",
+        "data/skin/validation/normal_skin",
+
+        # HAIR DATASET
+        "data/hair/train/dandruff",
+        "data/hair/train/dry_hair",
+        "data/hair/train/oily_hair",
+        "data/hair/train/normal_hair",
+
+        "data/hair/validation/dandruff",
+        "data/hair/validation/dry_hair",
+        "data/hair/validation/oily_hair",
+        "data/hair/validation/normal_hair",
+
+        # Model storage
+        "models/skin",
+        "models/hair",
+
+        # Other utilities
         "plots",
         "test_images"
     ]
-    
+
     for directory in directories:
         Path(directory).mkdir(parents=True, exist_ok=True)
         print(f"✅ Created: {directory}/")
-    
+
     print("\n✅ All directories created successfully!")
+
 
 def check_python_version():
     """Check if Python version is compatible"""
     print_header("Checking Python Version")
-    
+
     version = sys.version_info
     print(f"Python version: {version.major}.{version.minor}.{version.micro}")
-    
+
     if version.major < 3 or (version.major == 3 and version.minor < 9):
         print("❌ Python 3.9 or higher is required!")
         print("Please upgrade your Python installation.")
         return False
-    
+
     print("✅ Python version is compatible!")
     return True
+
 
 def check_virtual_environment():
     """Check if running in virtual environment"""
     print_header("Checking Virtual Environment")
-    
+
     if sys.prefix == sys.base_prefix:
         print("⚠️ Not running in a virtual environment!")
-        print("\nRecommended: Create and activate a virtual environment:")
+        print("Recommended:")
         print("  python -m venv venv")
-        print("  # Windows: venv\\Scripts\\activate")
-        print("  # Mac/Linux: source venv/bin/activate")
-        
+        print("  venv\\Scripts\\activate (Windows)")
+        print("  source venv/bin/activate (Mac/Linux)")
+
         response = input("\nContinue anyway? (y/n): ")
-        if response.lower() != 'y':
+        if response.lower() != "y":
             print("Setup cancelled.")
             return False
     else:
-        print("✅ Running in virtual environment")
-    
+        print("✅ Running inside virtual environment")
+
     return True
+
 
 def install_dependencies():
     """Install required packages"""
     print_header("Installing Dependencies")
-    
-    print("This will install all required packages from requirements.txt")
-    response = input("Continue? (y/n): ")
-    
-    if response.lower() != 'y':
-        print("Skipping dependency installation...")
+
+    response = input("Install requirements.txt? (y/n): ")
+    if response.lower() != "y":
+        print("Skipping installation...")
         return True
-    
+
     try:
-        subprocess.check_call([
-            sys.executable, "-m", "pip", "install", "--upgrade", "pip"
-        ])
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "--upgrade", "pip"])
         print("✅ pip upgraded")
-        
-        subprocess.check_call([
-            sys.executable, "-m", "pip", "install", "-r", "requirements.txt"
-        ])
+
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
         print("✅ Dependencies installed successfully!")
+
         return True
+
     except subprocess.CalledProcessError as e:
-        print(f"❌ Failed to install dependencies: {e}")
+        print(f"❌ Installation failed: {e}")
         return False
 
+
 def test_imports():
-    """Test if all required packages can be imported"""
-    print_header("Testing Package Imports")
-    
+    print_header("Testing Required Imports")
+
     packages = [
         ("fastapi", "FastAPI"),
         ("tensorflow", "TensorFlow"),
         ("PIL", "Pillow"),
         ("numpy", "NumPy"),
-        ("uvicorn", "Uvicorn")
+        ("uvicorn", "Uvicorn"),
     ]
-    
-    all_imported = True
-    
+
+    all_ok = True
+
     for package, name in packages:
         try:
             __import__(package)
             print(f"✅ {name} imported successfully")
         except ImportError as e:
             print(f"❌ Failed to import {name}: {e}")
-            all_imported = False
-    
-    if all_imported:
-        print("\n✅ All packages imported successfully!")
-    else:
-        print("\n❌ Some packages failed to import. Please check installation.")
-    
-    return all_imported
+            all_ok = False
 
-def create_readme_files():
-    """Create helpful README files in data directories"""
-    print_header("Creating README Files")
-    
-    readme_content = """# Dataset Directory
+    return all_ok
 
-Place your images in this folder.
-
-## Image Requirements:
-- Format: JPEG, PNG
-- Min size: 224x224 pixels
-- Clear, well-lit images
-- Focused on the condition
-
-## Recommended:
-- 100+ images (minimum)
-- 500+ images (good)
-- 1000+ images (excellent)
-
-See ../dataset_preparation.md for detailed instructions.
-"""
-    
-    readme_paths = [
-        "data/train/README.md",
-        "data/validation/README.md"
-    ]
-    
-    for path in readme_paths:
-        with open(path, 'w') as f:
-            f.write(readme_content)
-        print(f"✅ Created: {path}")
-    
-    print("\n✅ README files created!")
 
 def print_next_steps():
-    """Print next steps for the user"""
-    print_header("Setup Complete! 🎉")
-    
+    print_header("Setup Complete 🎉")
+
     print("""
 Next Steps:
 
-1. 📁 Prepare Your Dataset:
-   - Add images to data/train/{condition}/ folders
-   - Add images to data/validation/{condition}/ folders
-   - See dataset_preparation.md for guidance
+📁 1. Prepare Skin Dataset:
+    data/skin/train/{class}/
+    data/skin/validation/{class}/
 
-2. 🏋️ Train the Model:
-   python train_model.py
+📁 2. Prepare Hair Dataset:
+    data/hair/train/{class}/
+    data/hair/validation/{class}/
 
-3. 🚀 Start the API Server:
-   uvicorn main:app --reload --port 8000
+🏋️ 3. Train Skin Model:
+    python train_skin_model.py
 
-4. 🧪 Test the API:
-   python test_api.py
+🏋️ 4. Train Hair Model:
+    python train_hair_model.py
 
-5. 📊 Evaluate the Model (after training):
-   python evaluate_model.py
+🚀 5. Start API Server:
+    uvicorn main:app --reload --port 8000
 
-For detailed instructions, see README.md
+🧪 6. Test API:
+    python test_api.py
 
-Happy coding! 🎯
+You now have a professional dual-model architecture.
 """)
 
+
 def main():
-    """Main setup function"""
-    print("\n" + "🚀" * 30)
-    print("AI SKIN & HAIR ML SERVICE - SETUP")
-    print("🚀" * 30)
-    
-    # Check Python version
+    print("\n" + "🚀" * 25)
+    print("AI SKIN & HAIR ML SERVICE - DUAL MODEL SETUP")
+    print("🚀" * 25)
+
     if not check_python_version():
         return
-    
-    # Check virtual environment
+
     if not check_virtual_environment():
         return
-    
-    # Create directories
+
     create_directories()
-    
-    # Install dependencies
+
     if not install_dependencies():
-        print("\n⚠️ Setup completed with warnings. Please install dependencies manually.")
+        print("⚠️ Setup finished with warnings.")
         return
-    
-    # Test imports
-    if not test_imports():
-        print("\n⚠️ Setup completed with warnings. Some packages may need troubleshooting.")
-    
-    # Create README files
-    create_readme_files()
-    
-    # Print next steps
+
+    test_imports()
     print_next_steps()
+
 
 if __name__ == "__main__":
     main()
