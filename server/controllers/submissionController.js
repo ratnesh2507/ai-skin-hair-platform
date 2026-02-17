@@ -110,7 +110,7 @@ exports.submitImage = async (req, res) => {
       predictedCondition: prediction.rawPrediction,
       confidence: prediction.confidence,
       imageUrl: result.secure_url,
-      recommendedProducts,
+      products: recommendedProducts,
     });
   } catch (err) {
     res.status(500).json({ message: err.message });
