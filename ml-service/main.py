@@ -157,36 +157,36 @@ async def predict_skin(file: UploadFile = File(...)):
 # ============================================
 # HAIR PREDICTION
 # ============================================
-@app.post("/predict/hair", response_model=PredictionResponse)
-async def predict_hair(file: UploadFile = File(...)):
-    if hair_model is None:
-        raise HTTPException(status_code=500, detail="Hair model not loaded")
+# @app.post("/predict/hair", response_model=PredictionResponse)
+# async def predict_hair(file: UploadFile = File(...)):
+#     if hair_model is None:
+#         raise HTTPException(status_code=500, detail="Hair model not loaded")
 
-    start_time = datetime.now()
-    image_bytes = await file.read()
+#     start_time = datetime.now()
+#     image_bytes = await file.read()
 
-    processed = preprocess_image(image_bytes)
-    predictions = hair_model.predict(processed, verbose=0)
+#     processed = preprocess_image(image_bytes)
+#     predictions = hair_model.predict(processed, verbose=0)
 
-    predicted_index = int(np.argmax(predictions[0]))
-    confidence = float(predictions[0][predicted_index])
+#     predicted_index = int(np.argmax(predictions[0]))
+#     confidence = float(predictions[0][predicted_index])
 
-    predicted_label = hair_classes[predicted_index]
+#     predicted_label = hair_classes[predicted_index]
 
-    all_predictions = {
-        hair_classes[i]: float(predictions[0][i])
-        for i in range(len(hair_classes))
-    }
+#     all_predictions = {
+#         hair_classes[i]: float(predictions[0][i])
+#         for i in range(len(hair_classes))
+#     }
 
-    processing_time = (datetime.now() - start_time).total_seconds() * 1000
+#     processing_time = (datetime.now() - start_time).total_seconds() * 1000
 
-    return PredictionResponse(
-        predicted_condition=predicted_label,
-        confidence=round(confidence, 4),
-        all_predictions=all_predictions,
-        processing_time_ms=round(processing_time, 2),
-        timestamp=datetime.now().isoformat()
-    )
+#     return PredictionResponse(
+#         predicted_condition=predicted_label,
+#         confidence=round(confidence, 4),
+#         all_predictions=all_predictions,
+#         processing_time_ms=round(processing_time, 2),
+#         timestamp=datetime.now().isoformat()
+#     )
 
 
 # ============================================

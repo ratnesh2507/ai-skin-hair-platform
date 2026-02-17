@@ -35,9 +35,9 @@ MODEL_TYPE = args.type
 # ============================================
 
 MODEL_DIR = Path(f"models/{MODEL_TYPE}")
-MODEL_PATH = MODEL_DIR / f"{MODEL_TYPE}_model.h5"
+MODEL_PATH = MODEL_DIR / f"{MODEL_TYPE}_classifier.h5"
 CLASS_INDEX_PATH = MODEL_DIR / "class_indices.json"
-VAL_DIR = Path(f"data/{MODEL_TYPE}/validation")
+VAL_DIR = Path(f"data/{MODEL_TYPE}/test")
 
 IMG_SIZE = (224, 224)
 BATCH_SIZE = 32
