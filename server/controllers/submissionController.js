@@ -56,7 +56,7 @@ exports.submitImage = async (req, res) => {
 
     const { type } = req.body;
 
-    const predictedCondition = await predictImage(req.file.buffer);
+    const prediction = await predictImage(req.file.buffer);
 
     const result = await new Promise((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(
@@ -70,19 +70,21 @@ exports.submitImage = async (req, res) => {
     });
 
     const recommendedProducts = await Product.find({
-      conditionTags: predictedCondition,
+      conditionTags: prediction.mappedCondition,
     });
 
     await Submission.create({
       userId: req.user.id,
       type: type || "skin",
-      predictedCondition,
+      predictedCondition: prediction.rawPrediction,
+      analysisDetails: prediction, // Store full ML response
       recommendedProducts: recommendedProducts.map((p) => p._id),
       imageUrl: result.secure_url,
     });
 
     res.json({
-      predictedCondition,
+      predictedCondition: prediction.rawPrediction,
+      confidence: prediction.confidence,
       imageUrl: result.secure_url,
       recommendedProducts,
     });
