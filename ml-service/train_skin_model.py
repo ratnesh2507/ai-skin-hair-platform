@@ -41,7 +41,7 @@ CONFIG = {
     "fine_tune_epochs": 10,
     "initial_lr": 1e-3,
     "fine_tune_lr": 1e-5,
-    "fine_tune_at": -30  # Unfreeze last 30 layers
+    "fine_tune_at": -50  # Unfreeze last 30 layers
 }
 
 # ==========================================================
@@ -56,12 +56,14 @@ def create_directories():
 def create_data_loaders():
     train_datagen = keras.preprocessing.image.ImageDataGenerator(
         preprocessing_function=preprocess_input,
-        rotation_range=30,
+        rotation_range=40,
         width_shift_range=0.2,
         height_shift_range=0.2,
-        horizontal_flip=True,
+        shear_range=0.2,
         zoom_range=0.3,
-        brightness_range=[0.8, 1.2]
+        horizontal_flip=True,
+        brightness_range=[0.7, 1.3],
+        fill_mode="nearest"
     )
 
     val_datagen = keras.preprocessing.image.ImageDataGenerator(
@@ -96,18 +98,39 @@ def create_data_loaders():
 # ==========================================================
 
 def compute_class_weights(train_gen):
-    class_weights = compute_class_weight(
-        class_weight="balanced",
-        classes=np.unique(train_gen.classes),
-        y=train_gen.classes
-    )
+    """
+    Manually tuned class weights based on dataset difficulty.
+    Order assumed:
+    {'acne': 0, 'dry_skin': 1, 'normal_skin': 2, 'oily_skin': 3}
+    """
 
-    class_weights = dict(enumerate(class_weights))
-    print("📊 Class Weights:")
+    print("\n📊 Using Manually Tuned Class Weights")
+
+    class_indices = train_gen.class_indices
+    print("Detected class order:", class_indices)
+
+    class_weights = {}
+
+    for class_name, index in class_indices.items():
+
+        if class_name == "acne":
+            class_weights[index] = 2.5
+
+        elif class_name == "dry_skin":
+            class_weights[index] = 1.5
+
+        elif class_name == "normal_skin":
+            class_weights[index] = 1.2
+
+        elif class_name == "oily_skin":
+            class_weights[index] = 1.5
+
+    print("\n🚀 Final Class Weights:")
     for k, v in class_weights.items():
-        print(f"   Class {k}: {v:.4f}")
+        print(f"   Class {k}: {v}")
 
     return class_weights
+
 
 
 # ==========================================================
@@ -135,7 +158,7 @@ def create_model(num_classes):
     model.compile(
         optimizer=keras.optimizers.Adam(learning_rate=CONFIG["initial_lr"]),
         loss="categorical_crossentropy",
-        metrics=["accuracy"]
+        metrics=["accuracy", keras.metrics.Precision(), keras.metrics.Recall()]
     )
 
     return model, base_model
@@ -215,7 +238,7 @@ def train():
     model.compile(
         optimizer=keras.optimizers.Adam(learning_rate=CONFIG["fine_tune_lr"]),
         loss="categorical_crossentropy",
-        metrics=["accuracy"]
+        metrics=["accuracy", keras.metrics.Precision(), keras.metrics.Recall()]
     )
 
     history2 = model.fit(
