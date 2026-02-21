@@ -158,7 +158,7 @@ Products in MongoDB must have `conditionTags` matching these values exactly.
 Each service has its own README:
 
 - [`frontend/README.md`](./frontend/README.md) — pages, state management, env setup
-- [`backend/README.md`](./backend/README.md) — API routes, analysis flow, schemas
+- [`backend/README.md`](./server/README.md) — API routes, analysis flow, schemas
 - [`ml-service/README.md`](./ml-service/README.md) — model training, endpoints, file structure
 
 ---
