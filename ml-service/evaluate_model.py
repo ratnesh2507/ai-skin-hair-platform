@@ -12,6 +12,8 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from pathlib import Path
 from sklearn.metrics import classification_report, confusion_matrix
+# FIX: import preprocess_input for correct preprocessing matching training
+from tensorflow.keras.applications.mobilenet_v2 import preprocess_input
 import json
 import argparse
 
@@ -72,14 +74,21 @@ def load_class_names():
 
 
 def create_validation_generator():
-    datagen = tf.keras.preprocessing.image.ImageDataGenerator(rescale=1./255)
+    # FIX: Must use preprocess_input (scales to [-1, 1]), NOT rescale=1./255 (scales to [0, 1])
+    # The original script had rescale=1./255 here, which caused a train/test mismatch.
+    # MobileNetV2 was trained with preprocess_input and expects that normalization.
+    # Using the wrong preprocessing here was silently producing wrong predictions
+    # even from a well-trained model.
+    datagen = tf.keras.preprocessing.image.ImageDataGenerator(
+        preprocessing_function=preprocess_input
+    )
     
     generator = datagen.flow_from_directory(
         VAL_DIR,
         target_size=IMG_SIZE,
         batch_size=BATCH_SIZE,
         class_mode='categorical',
-        shuffle=False
+        shuffle=False  # Must be False for class label alignment
     )
     
     return generator
