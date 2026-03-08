@@ -1,39 +1,39 @@
 {
   "acne": {
-    "precision": 0.9201520912547528,
-    "recall": 1.0,
-    "f1-score": 0.9584158415841584,
+    "precision": 0.75,
+    "recall": 0.012396694214876033,
+    "f1-score": 0.024390243902439025,
     "support": 242.0
   },
   "dry_skin": {
-    "precision": 0.4864864864864865,
-    "recall": 0.5142857142857142,
-    "f1-score": 0.5,
+    "precision": 0.09408602150537634,
+    "recall": 1.0,
+    "f1-score": 0.171990171990172,
     "support": 35.0
   },
   "normal_skin": {
-    "precision": 0.6875,
-    "recall": 0.559322033898305,
-    "f1-score": 0.616822429906542,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
     "support": 59.0
   },
   "oily_skin": {
-    "precision": 0.5357142857142857,
-    "recall": 0.375,
-    "f1-score": 0.4411764705882353,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1-score": 0.0,
     "support": 40.0
   },
-  "accuracy": 0.8191489361702128,
+  "accuracy": 0.10106382978723404,
   "macro avg": {
-    "precision": 0.6574632158638812,
-    "recall": 0.6121519370460048,
-    "f1-score": 0.6291036855197338,
+    "precision": 0.2110215053763441,
+    "recall": 0.253099173553719,
+    "f1-score": 0.049095103973152754,
     "support": 376.0
   },
   "weighted avg": {
-    "precision": 0.8023800652639592,
-    "recall": 0.8191489361702128,
-    "f1-score": 0.8071175953494194,
+    "precision": 0.491470773278426,
+    "recall": 0.10106382978723404,
+    "f1-score": 0.031707699585229426,
     "support": 376.0
   }
 }
